@@ -1,5 +1,31 @@
 /* APP LOGIC: rendering and interaction. Data lives in /data. */
 
+/* Save loadout fucntion */
+
+const STORE_KEY = 'tyranids-manual-v1';
+
+function saveState() {
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify({ counts, selIds, hyper, loadout, open, groupOpen }));
+  } catch (e) {}   // private mode or full storage: just skip saving
+}
+
+function loadState() {
+  try {
+    const s = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
+    if (!s) return;
+    UNITS.forEach(u => { if (s.counts && s.counts[u.id] > 0) counts[u.id] = s.counts[u.id]; });
+    if (Array.isArray(s.selIds)) selIds = s.selIds.filter(id => DET.some(d => d.id === id));
+    if (HA[s.hyper]) hyper = s.hyper;
+    Object.assign(loadout, s.loadout || {});
+    Object.assign(open, s.open || {});
+    Object.assign(groupOpen, s.groupOpen || {});
+  } catch (e) {}
+}
+
+function resetState() { try { localStorage.removeItem(STORE_KEY); } catch (e) {} location.reload(); }
+
+
 /* ---- helpers & state ---- */
 const KWMAP = {}; KW.forEach(k => KWMAP[k[0]] = k);
 const kb = id => {
@@ -89,6 +115,7 @@ function render() {
   }).join('');
   document.querySelectorAll('details.role-group').forEach(d =>
     d.addEventListener('toggle', () => { groupOpen[d.dataset.role] = d.open; }));
+  saveState();
 }
 
 function setGroup(e, role, on) {
@@ -156,4 +183,5 @@ ${(notes[k[0]]||[]).map(n => `<div class="modal-example"><div class="modal-examp
 <div class="modal-footer"><a href="#close" class="modal-done-btn">Done</a></div></div></div>`).join('');
 }
 
+loadState();
 renderDet(); renderModals(); render();
