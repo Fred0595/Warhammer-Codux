@@ -40,12 +40,14 @@ const counts = {}; UNITS.forEach(u => counts[u.id] = 0);
 const open = {};
 const groupOpen = {};
 let warlord = null;
+const enh = {};          // unit id -> enhancement id
+let armyLimit = 1000;     // points limit for the battle size
 
 /* ---- memory: save to / load from the browser's localStorage ---- */
 const STORE_KEY = 'tyranids-manual-v1';
 function saveState() {
   try {
-    localStorage.setItem(STORE_KEY, JSON.stringify({ counts, selIds, hyper, loadout, open, groupOpen, warlord }));
+    localStorage.setItem(STORE_KEY, JSON.stringify({ counts, selIds, hyper, loadout, open, groupOpen, warlord, enh, armyLimit }));
   } catch (e) {}   // private mode or full storage: just skip saving
 }
 function loadState() {
@@ -59,12 +61,17 @@ function loadState() {
     Object.assign(open, s.open || {});
     Object.assign(groupOpen, s.groupOpen || {});
     if (typeof s.warlord === 'string') warlord = s.warlord;
+    Object.assign(enh, s.enh || {});
+    if ([500, 1000, 2000, 3000].includes(s.armyLimit)) armyLimit = s.armyLimit;
   } catch (e) {}
 }
 function resetState() { try { localStorage.removeItem(STORE_KEY); } catch (e) {} location.reload(); }
 
 /* ---- warlord: must be a selected unit with the Character keyword ---- */
-const eligibleWarlords = () => UNITS.filter(u => counts[u.id] > 0 && u.k.includes('Character'));
+/* Epic Heroes cannot be Warlords, except Deathleaper while Vanguard Onslaught is selected */
+const canBeWarlord = u => u.k.includes('Character') &&
+  (!u.k.includes('Epic Hero') || (u.n === 'Deathleaper' && selIds.includes('vanguard-onslaught')));
+const eligibleWarlords = () => UNITS.filter(u => counts[u.id] > 0 && canBeWarlord(u));
 function fixWarlord() {
   const el = eligibleWarlords();
   if (!el.some(u => u.id === warlord)) warlord = el.length ? el[0].id : null;
@@ -80,6 +87,66 @@ function renderWarlord() {
     : `<div class="rule-card warlord-card"><div class="modal-section-label">Warlord (required)</div><div class="rule-text">Add a Character in Section 6 to choose your Warlord.</div></div>`;
 }
 
+/* ---- enhancements: one per eligible model, each used once per army, cost added to the unit ---- */
+function enhEligible(u, e) {           // could this unit bear this enhancement? (ignores budget and who already has it)
+  if (u.k.includes('Epic Hero')) return false;
+  const r = e.req || {};
+  if (!r.noChar && !u.k.includes('Character')) return false;
+  if (r.kw && !r.kw.every(k => u.k.includes(k))) return false;
+  if (r.notKw && r.notKw.some(k => u.k.includes(k))) return false;
+  if (r.name && !new RegExp(r.name, 'i').test(u.n)) return false;
+  return true;
+}
+const enhOf = uid => ENH.find(e => e.id === enh[uid]);
+const enhPts = uid => (enhOf(uid) || { pts: 0 }).pts;
+const unitTotal = u => u.pts * counts[u.id] + enhPts(u.id);
+function fixEnh() {                    // drop enhancements that are no longer legal
+  const used = new Set();
+  Object.keys(enh).forEach(uid => {
+    const u = UNITS.find(x => x.id === uid), e = ENH.find(x => x.id === enh[uid]);
+    if (!u || !e || counts[uid] < 1 || !selIds.includes(e.det) || !enhEligible(u, e) || used.has(e.id)) delete enh[uid];
+    else used.add(e.id);
+  });
+}
+function setEnh(uid, id) { if (id) enh[uid] = id; else delete enh[uid]; render(); }
+function setLimit(v) { armyLimit = Number(v); render(); }
+function enhHtml(u) {
+  if (u.k.includes('Epic Hero')) return `<div class="card-body"><div class="modal-section-label">Enhancement</div><div class="rule-sub">Epic Heroes cannot take enhancements.</div></div>`;
+  const cands = ENH.filter(e => selIds.includes(e.det) && enhEligible(u, e));
+  if (!cands.length && !u.k.includes('Character')) return '';
+  const cur = enhOf(u.id), used = {};
+  Object.keys(enh).forEach(k => used[enh[k]] = k);
+  const total = UNITS.filter(x => counts[x.id] > 0).reduce((s, x) => s + unitTotal(x), 0);
+  const left = armyLimit - total + (cur ? cur.pts : 0);
+  const opts = cands.map(e => {
+    const taken = used[e.id] && used[e.id] !== u.id, over = e.pts > left, off = (taken || over) && !(cur && cur.id === e.id);
+    return `<option value="${e.id}"${cur && cur.id === e.id ? ' selected' : ''}${off ? ' disabled' : ''}>${e.n} (+${e.pts} pts)${taken ? ' · already used' : over ? ' · not enough points' : ''}</option>`;
+  }).join('');
+  return `<div class="card-body"><div class="modal-section-label">Enhancement (max 1)</div>` + (cands.length
+    ? `<select class="warlord-select" onchange="setEnh('${u.id}', this.value)"><option value="">No enhancement</option>${opts}</select>`
+      + (cur ? `<div class="ability-item"><span class="ability-title">${cur.n}:</span> ${cur.fx} <span class="rule-sub">${cur.restr}</span></div>` : '')
+      + (counts[u.id] > 1 ? `<div class="rule-sub">You have ${counts[u.id]} copies: the enhancement is for one of them.</div>` : '')
+    : `<div class="rule-sub">No enhancements from your selected detachments fit this model.</div>`) + `</div>`;
+}
+function enhRef(d) {                   // reference list inside the detachment dropdown
+  const es = ENH.filter(e => e.det === d.id);
+  return es.length ? `<div class="rule-card"><div class="rule-title">${d.name} enhancements</div>${es.map(e =>
+    `<details class="sub-details"><summary>${e.n} <span class="cp-badge">${e.pts} pts</span></summary><div class="card-body"><div class="ability-item">${L(e.fx)}</div><div class="rule-sub">Bearer: ${e.restr}${(e.req||{}).noChar ? ' (does not need Character)' : ''}</div></div></details>`).join('')}</div>` : '';
+}
+function stratsHtml(d) {
+  const ss = STRATS.filter(s => s.det === d.id);
+  return `<div class="rule-card"><div class="rule-title">${d.name} stratagems</div>${ss.map(s =>
+    `<details class="sub-details"><summary>${s.n} <span class="cp-badge">${s.cp} CP</span> <span class="tag tag-role">${s.phase}</span></summary><div class="card-body"><div class="ability-item"><span class="ability-title">Target:</span> ${s.target}</div><div class="ability-item"><span class="ability-title">Effect:</span> ${L(s.fx)}</div></div></details>`).join('')}</div>`;
+}
+function renderArmy(total) {
+  const left = armyLimit - total;
+  document.getElementById('army-panel').innerHTML = `<div class="rule-card"><div class="rule-title">Army points: <span style="color:${left < 0 ? '#f87171' : 'inherit'}">${total} / ${armyLimit}</span> <span class="cp-badge">${left >= 0 ? left + ' left' : -left + ' over'}</span></div>
+    <div class="pts-bar"><div class="pts-fill" style="width:${Math.min(100, total / armyLimit * 100)}%;${left < 0 ? 'background:#f87171' : ''}"></div></div>
+    <label class="modal-section-label" for="limit-select">Battle size</label>
+    <select id="limit-select" class="warlord-select" onchange="setLimit(this.value)">${[[500, 'Combat Patrol'], [1000, 'Incursion'], [2000, 'Strike Force'], [3000, 'Onslaught']].map(x =>
+      `<option value="${x[0]}"${x[0] === armyLimit ? ' selected' : ''}>${x[1]} (${x[0]} pts)</option>`).join('')}</select></div>`;
+}
+
 /* ---- left sidebar: your list, grouped by role; tapping a name opens that unit ---- */
 function openUnit(id) {
   const d = document.getElementById('unit-' + id);
@@ -89,7 +156,7 @@ function renderSidebar(sel) {
   document.getElementById('sidebar-list').innerHTML = sel.length ? ROLES.map(r => {
     const us = sel.filter(u => roleOf(u) === r);
     return us.length ? `<div class="side-role">${r}</div>` + us.map(u =>
-      `<a class="side-link" href="#unit-${u.id}" onclick="openUnit('${u.id}')"><span style="color:inherit;font-size:inherit">${u.id === warlord ? '★ ' : ''}${u.n}${counts[u.id] > 1 ? ' ×' + counts[u.id] : ''}</span><span>${u.pts * counts[u.id]}</span></a>`).join('') : '';
+      `<a class="side-link" href="#unit-${u.id}" onclick="openUnit('${u.id}')"><span style="color:inherit;font-size:inherit">${u.id === warlord ? '★ ' : ''}${u.n}${counts[u.id] > 1 ? ' ×' + counts[u.id] : ''}</span><span>${unitTotal(u)}</span></a>`).join('') : '';
   }).join('') : '<div class="side-empty">No units yet. Add some in Section 6.</div>';
 }
 
@@ -134,20 +201,23 @@ function profHtml(p) {
 }
 
 function render() {
+  fixEnh();
   const sel = UNITS.filter(u => counts[u.id] > 0);
-  const total = sel.reduce((s,u) => s + u.pts * counts[u.id], 0);
-  document.getElementById('top-pts-badge').textContent = `${detLabel()} • ${total} pts`;
+  const total = sel.reduce((s,u) => s + unitTotal(u), 0);
+  document.getElementById('top-pts-badge').textContent = `${detLabel()} • ${total} / ${armyLimit} pts`;
   document.getElementById('builder-total').textContent = `${total} pts`;
   renderWarlord();
+  renderArmy(total);
   renderSidebar(sel);
   renderWeaponModals(sel);
 
   document.getElementById('datasheets-container').innerHTML = sel.length ? sel.map(u => `
     <details class="unit-card" id="unit-${u.id}" data-id="${u.id}" ${open[u.id]?'open':''}>
     <summary class="unit-header"><span class="unit-title-wrap"><span class="fold-caret">▸</span><span class="unit-name">${u.n}</span></span>
-    <span class="unit-meta">${u.id===warlord?'<span class="tag tag-warlord">Warlord</span>':''}${counts[u.id]>1?`<span class="tag tag-qty">×${counts[u.id]}</span>`:''}<span class="tag tag-role">${roleOf(u)}</span><span class="tag tag-pts">${u.pts*counts[u.id]} pts</span></span></summary>
+    <span class="unit-meta">${u.id===warlord?'<span class="tag tag-warlord">Warlord</span>':''}${counts[u.id]>1?`<span class="tag tag-qty">×${counts[u.id]}</span>`:''}<span class="tag tag-role">${roleOf(u)}</span>${enh[u.id]?`<span class="tag tag-qty">◆ ${enhOf(u.id).n}</span>`:''}<span class="tag tag-pts">${unitTotal(u)} pts</span></span></summary>
     <div class="card-body"><div class="modal-section-label">Models</div>${modelsOf(u)}</div>
     ${optsHtml(u)}
+    ${enhHtml(u)}
     ${weaponChips(u)}
     <details class="sub-details"><summary>Datasheet: stats, abilities &amp; keywords</summary>
     ${profsOf(u).map(profHtml).join('')}
@@ -212,10 +282,10 @@ function renderDet() {
     `<button type="button" class="det-btn${k===hyper?' active':''}" style="display:block;width:100%;margin-bottom:6px" onclick="setHyper('${k}')"><strong>${HA[k][0]}</strong><span style="font-size:.78rem;color:inherit">${L(HA[k][1])}</span></button>`).join('')}</div></div>`;
   document.getElementById('detachment-rules').innerHTML = sel.length ? sel.map(d =>
     `<div class="rule-card"><div class="rule-title">${d.name} <span class="cp-badge">${d.dp} DP</span></div><div style="margin-top:6px">${d.tags.map(t=>`<span class="tag tag-role">${t}</span>`).join(' ')}</div></div>` + (d.hyper ? hp : '') +
-    d.rules.map(r => `<div class="rule-card"><div class="rule-title">${r[0]}</div><div class="rule-sub">${d.name} · ${r[1]}</div><div class="rule-text">${r[2].map(l=>`<div class="rule-line"><strong>${l[0]}:</strong> ${L(l[1])}</div>`).join('')}</div></div>`).join('')).join('')
+    d.rules.map(r => `<div class="rule-card"><div class="rule-title">${r[0]}</div><div class="rule-sub">${d.name} · ${r[1]}</div><div class="rule-text">${r[2].map(l=>`<div class="rule-line"><strong>${l[0]}:</strong> ${L(l[1])}</div>`).join('')}</div></div>`).join('') + enhRef(d)).join('')
     : '<div class="rule-card"><div class="rule-text">No detachment selected. Pick one above.</div></div>';
-  document.getElementById('detachment-strats').innerHTML = sel.length ? sel.map(d => `<div class="rule-card"><div class="rule-title">${d.name} Command-phase stratagems</div><div class="rule-text">${d.strats.map(x=>`<div class="strat-row"><span>${x[0]}</span><span class="cp-badge">${x[1]} CP</span></div>`).join('') || '<div class="rule-sub">None beyond the shared ones.</div>'}</div></div>`).join('')
-    + `<div class="rule-card"><div class="rule-title">Shared Command-phase stratagems</div><div class="rule-text">${BASE.map(x=>`<div class="strat-row"><span>${x[0]}</span><span class="cp-badge">${x[1]} CP</span></div>`).join('')}</div><div class="rule-sub">Names and costs only; full text not added yet.</div></div>` : '';
+  document.getElementById('detachment-strats').innerHTML = sel.length ? sel.map(stratsHtml).join('')
+    + `<div class="rule-card"><div class="rule-title">Shared stratagems</div><div class="rule-text">${BASE.map(x=>`<div class="strat-row"><span>${x[0]}</span><span class="cp-badge">${x[1]} CP</span></div>`).join('')}</div><div class="rule-sub">Names and costs only; full text not added yet.</div></div>` : '';
   document.querySelectorAll('[data-det]').forEach(e => e.style.display = selIds.includes(e.dataset.det) ? '' : 'none');
 }
 function refresh() { renderDet(); renderModals(); render(); }

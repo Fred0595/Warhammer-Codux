@@ -39,6 +39,7 @@
   </div>
 
   <!-- Warlord (required) and detachment dropdown -->
+  <div id="army-panel"></div>
   <div id="warlord-panel"></div>
   <details id="top-det" class="rule-card top-det">
     <summary><span class="rule-title">Detachment: <span id="top-det-label"></span></span></summary>
@@ -76,35 +77,7 @@
   <!-- SECTION 3: STRATAGEMS -->
   <h2 id="stratagems" class="section-heading">3. Stratagems</h2>
   <div id="detachment-strats"></div>
-  <div class="rule-sub">Other stratagems</div>
-
-  <details class="rule-card" open>
-    <summary>Rapid Regeneration <span class="cp-badge">1 CP</span></summary>
-    <div class="rule-sub">Opponent's Shooting or Fight phase — just after an enemy unit selects targets</div>
-    <div class="rule-text">Target 1 Tyranids unit. Until the end of the phase, models in that unit have <a href="#kw-feel-no-pain" class="kw-btn">FEEL NO PAIN 6+ <span class="kw-dot">ⓘ</span></a> (or <strong>Feel No Pain 5+</strong> instead if within Synapse Range). <em>(11th Ed. note: Stratagems cannot stack multiple defensive buffs onto the same unit in the same phase.)</em></div>
-  </details>
-
-  <details class="rule-card" open>
-    <summary>Adrenal Surge <span class="cp-badge">2 CP</span></summary>
-    <div class="rule-sub">Fight phase</div>
-    <div class="rule-text">Target up to 2 Tyranids units within Synapse Range (or 1 unit outside Synapse) eligible to fight. Until the end of the phase, unmodified Hit rolls of <strong>5+</strong> score a Critical Hit (triggers <a href="#kw-sustained-hits" class="kw-btn kw-weapon">SUSTAINED HITS 1 <span class="kw-dot">ⓘ</span></a> on 5s and 6s).</div>
-  </details>
-
-  <details class="rule-card" open>
-    <summary>Death Frenzy <span class="cp-badge">1 CP</span></summary>
-    <div class="rule-sub">Fight phase — just after an enemy unit selects targets</div>
-    <div class="rule-text">Target 1 Tyranids unit. Until the end of the phase, each time a model in your unit is destroyed before it has fought this phase, roll 1D6: on a <strong>4+</strong>, it fights back before being removed.</div>
-  </details>
-
-  <details class="rule-card">
-    <summary>Endless Swarm / Overrun / Predatory Imperative <span class="cp-badge">1 CP Each</span></summary>
-    <div class="rule-sub">Invasion Fleet Utility Stratagems</div>
-    <div class="rule-text">
-      • <strong>Endless Swarm (1 CP – Your Command phase):</strong> Return up to <strong>D3+3</strong> destroyed models to up to 2 <em>Endless Multitude</em> units in Synapse (or 1 outside).<br>
-      • <strong>Overrun (1 CP – Fight phase, before Consolidate):</strong> Consolidate up to <strong>6"</strong> instead of 3" if ending in Engagement Range, or make a <strong>6"</strong> Normal move if in Synapse and unengaged.<br>
-      • <strong>Predatory Imperative (1 CP – Your Command phase):</strong> Grant a second Hyper-adaptation to up to 2 units in Synapse (or 1 outside) until your next Command phase.
-    </div>
-  </details>
+  <div class="rule-sub">Core stratagems</div>
 
   <details class="rule-card">
     <summary>Core: Fire Overwatch / Heroic Intervention / Counter-Offensive <span class="cp-badge">1–2 CP</span></summary>
@@ -183,6 +156,8 @@
 <script src="data/units.js"></script>
 <script src="data/options.js"></script>
 <script src="data/detachments.js"></script>
+<script src="data/enhancements.js"></script>
+<script src="data/stratagems.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

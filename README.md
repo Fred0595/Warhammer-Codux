@@ -15,9 +15,12 @@ A static, single-page army reference for Warhammer 40,000 (11th edition Tyranids
 | `data/keywords.js` | Keyword popups: `[id, title, category, rule, example]` |
 | `data/units.js` | Datasheets: stats, weapons, abilities, points |
 | `data/options.js` | Loadout choices (weapon swaps, special weapons) per unit |
-| `data/detachments.js` | Detachments, rules, stratagems, Hyper-adaptations |
+| `data/detachments.js` | Detachments, rules, Hyper-adaptations |
+| `data/enhancements.js` | All enhancements: points, restrictions (`req`), effects |
+| `data/stratagems.js` | All detachment stratagems: CP, phase, target, effect |
 | `js/app.js` | Rendering and interaction (rarely needs editing) |
 | `tools/import_new_recruit.py` | Rebuilds `data/units.js` from a New Recruit export |
+| `tools/import_detachment_sheet.py` | Rebuilds `data/enhancements.js` and `data/stratagems.js` from the detachment spreadsheet |
 
 Script order in `index.html` matters: data files first, `app.js` last.
 

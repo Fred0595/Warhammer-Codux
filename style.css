@@ -824,3 +824,7 @@ details.sub-details > summary { cursor: pointer; padding: 9px 12px; font-weight:
 details.sub-details > summary::-webkit-details-marker { display: none; }
 details.sub-details > summary::before { content: '▸'; margin-right: 8px; display: inline-block; transition: transform .18s ease; }
 details.sub-details[open] > summary::before { transform: rotate(90deg); }
+
+/* ---- army points bar ---- */
+.pts-bar { height: 8px; border-radius: 6px; background: var(--border); margin: 8px 0 10px; overflow: hidden; }
+.pts-fill { height: 100%; background: var(--accent); transition: width .2s ease; }
