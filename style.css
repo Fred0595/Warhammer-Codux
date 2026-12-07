@@ -109,7 +109,7 @@
   }
 
   .container {
-    max-width: 880px;
+    max-width: 1180px;
     margin: 0 auto;
     padding: 14px;
   }
@@ -795,3 +795,32 @@
     .unit-name { font-size: 0.95rem; }
     table.weapons td, table.weapons th { padding: 6px 4px; font-size: 0.78rem; }
   }
+
+/* ---- two-column layout: list on the left, models on the right ---- */
+.layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 16px; align-items: start; }
+.main-col { min-width: 0; }
+.sidebar { position: sticky; top: 92px; max-height: calc(100vh - 110px); overflow-y: auto; background: var(--card, #161b26); border: 1px solid var(--border); border-radius: 12px; padding: 10px; }
+.side-title { font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-muted); margin-bottom: 6px; }
+.side-role { font-size: 0.66rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px; color: var(--accent); margin: 10px 0 4px; }
+.side-link { display: flex; justify-content: space-between; gap: 8px; padding: 6px 8px; border-radius: 8px; color: var(--text); text-decoration: none; font-size: 0.86rem; }
+.side-link:hover, .side-link:active { background: var(--accent-soft); }
+.side-link span { color: var(--text-muted); font-size: 0.76rem; }
+.side-empty { color: var(--text-muted); font-size: 0.82rem; }
+@media (max-width: 820px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidebar { position: static; max-height: 220px; }
+}
+/* ---- warlord + top detachment dropdown ---- */
+.warlord-card { margin-bottom: 10px; }
+.warlord-select { width: 100%; margin-top: 6px; padding: 10px; border-radius: 8px; background: var(--bg); color: var(--text); border: 1px solid var(--accent); font: inherit; }
+details.top-det { margin-bottom: 14px; }
+details.top-det > summary { cursor: pointer; list-style: none; }
+details.top-det > summary::-webkit-details-marker { display: none; }
+details.top-det > summary::before { content: '▸'; color: var(--accent); margin-right: 8px; display: inline-block; transition: transform .18s ease; }
+details.top-det[open] > summary::before { transform: rotate(90deg); }
+/* ---- datasheet dropdown inside each unit ---- */
+details.sub-details { margin: 8px 0 2px; border: 1px solid var(--border); border-radius: 10px; }
+details.sub-details > summary { cursor: pointer; padding: 9px 12px; font-weight: 700; font-size: 0.86rem; color: var(--accent); list-style: none; }
+details.sub-details > summary::-webkit-details-marker { display: none; }
+details.sub-details > summary::before { content: '▸'; margin-right: 8px; display: inline-block; transition: transform .18s ease; }
+details.sub-details[open] > summary::before { transform: rotate(90deg); }

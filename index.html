@@ -8,8 +8,6 @@
 </head>
 <body>
 
-<button onclick="resetState()">Reset list</button>
-
 <div id="close" style="position:fixed;top:0;left:0;"></div>
 
 <nav class="top-nav">
@@ -28,14 +26,25 @@
 </nav>
 
 <div class="container">
+<div class="layout">
+  <aside class="sidebar">
+    <div class="side-title">Your list</div>
+    <div id="sidebar-list"></div>
+  </aside>
+  <main class="main-col">
 
   <div class="hint-banner">
     <span>💡</span>
     <span><strong>Tap any unit header</strong> to fold/expand its datasheet, <strong>tap any keyword badge</strong> for rules &amp; examples, or use <strong>Section 6</strong> at the bottom to add/remove units.</span>
   </div>
 
-  <!-- Dynamic Quick Roster Overview -->
-  <div id="roster-strip" class="roster-strip"></div>
+  <!-- Warlord (required) and detachment dropdown -->
+  <div id="warlord-panel"></div>
+  <details id="top-det" class="rule-card top-det">
+    <summary><span class="rule-title">Detachment: <span id="top-det-label"></span></span></summary>
+    <div id="detachment-picker" class="det-grid"></div>
+    <div id="detachment-rules"></div>
+  </details>
 
   <!-- SECTION 1: DATASHEETS -->
   <h2 id="datasheets" class="section-heading">
@@ -49,9 +58,7 @@
   <div id="datasheets-container"></div>
 
   <!-- SECTION 2: ARMY & DETACHMENT RULES -->
-  <h2 id="army-rules" class="section-heading">2. Detachment &amp; Army Rules</h2>
-  <div id="detachment-picker" class="det-grid"></div>
-  <div id="detachment-rules"></div>
+  <h2 id="army-rules" class="section-heading">2. Army Rules</h2>
 
   <div class="rule-card">
     <div class="rule-header">
@@ -164,9 +171,12 @@
     <span id="builder-total" class="builder-total-pts">0 pts</span>
   </div>
   <div id="selector-container"></div>
+  </main>
+</div>
 </div>
 
 <div id="modal-container"></div>
+<div id="weapon-modal-container"></div>
 
 <!-- Data first, app last (order matters) -->
 <script src="data/keywords.js"></script>

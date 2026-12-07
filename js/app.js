@@ -1,31 +1,5 @@
 /* APP LOGIC: rendering and interaction. Data lives in /data. */
 
-/* Save loadout fucntion */
-
-const STORE_KEY = 'tyranids-manual-v1';
-
-function saveState() {
-  try {
-    localStorage.setItem(STORE_KEY, JSON.stringify({ counts, selIds, hyper, loadout, open, groupOpen }));
-  } catch (e) {}   // private mode or full storage: just skip saving
-}
-
-function loadState() {
-  try {
-    const s = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
-    if (!s) return;
-    UNITS.forEach(u => { if (s.counts && s.counts[u.id] > 0) counts[u.id] = s.counts[u.id]; });
-    if (Array.isArray(s.selIds)) selIds = s.selIds.filter(id => DET.some(d => d.id === id));
-    if (HA[s.hyper]) hyper = s.hyper;
-    Object.assign(loadout, s.loadout || {});
-    Object.assign(open, s.open || {});
-    Object.assign(groupOpen, s.groupOpen || {});
-  } catch (e) {}
-}
-
-function resetState() { try { localStorage.removeItem(STORE_KEY); } catch (e) {} location.reload(); }
-
-
 /* ---- helpers & state ---- */
 const KWMAP = {}; KW.forEach(k => KWMAP[k[0]] = k);
 const kb = id => {
@@ -65,6 +39,85 @@ const ROLES = ['Characters','Battleline','Infantry','Monsters'];
 const counts = {}; UNITS.forEach(u => counts[u.id] = 0);
 const open = {};
 const groupOpen = {};
+let warlord = null;
+
+/* ---- memory: save to / load from the browser's localStorage ---- */
+const STORE_KEY = 'tyranids-manual-v1';
+function saveState() {
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify({ counts, selIds, hyper, loadout, open, groupOpen, warlord }));
+  } catch (e) {}   // private mode or full storage: just skip saving
+}
+function loadState() {
+  try {
+    const s = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
+    if (!s) return;
+    UNITS.forEach(u => { if (s.counts && s.counts[u.id] > 0) counts[u.id] = s.counts[u.id]; });
+    if (Array.isArray(s.selIds)) selIds = s.selIds.filter(id => DET.some(d => d.id === id));
+    if (HA[s.hyper]) hyper = s.hyper;
+    Object.assign(loadout, s.loadout || {});
+    Object.assign(open, s.open || {});
+    Object.assign(groupOpen, s.groupOpen || {});
+    if (typeof s.warlord === 'string') warlord = s.warlord;
+  } catch (e) {}
+}
+function resetState() { try { localStorage.removeItem(STORE_KEY); } catch (e) {} location.reload(); }
+
+/* ---- warlord: must be a selected unit with the Character keyword ---- */
+const eligibleWarlords = () => UNITS.filter(u => counts[u.id] > 0 && u.k.includes('Character'));
+function fixWarlord() {
+  const el = eligibleWarlords();
+  if (!el.some(u => u.id === warlord)) warlord = el.length ? el[0].id : null;
+}
+function setWarlord(id) { warlord = id; render(); }
+function renderWarlord() {
+  fixWarlord();
+  const el = eligibleWarlords();
+  document.getElementById('warlord-panel').innerHTML = el.length
+    ? `<div class="rule-card warlord-card"><label class="modal-section-label" for="warlord-select">Warlord (required, Characters only)</label>
+       <select id="warlord-select" class="warlord-select" onchange="setWarlord(this.value)">${el.map(u =>
+         `<option value="${u.id}"${u.id === warlord ? ' selected' : ''}>${u.n} (${u.pts} pts)</option>`).join('')}</select></div>`
+    : `<div class="rule-card warlord-card"><div class="modal-section-label">Warlord (required)</div><div class="rule-text">Add a Character in Section 6 to choose your Warlord.</div></div>`;
+}
+
+/* ---- left sidebar: your list, grouped by role; tapping a name opens that unit ---- */
+function openUnit(id) {
+  const d = document.getElementById('unit-' + id);
+  if (d) { d.open = true; open[id] = true; }
+}
+function renderSidebar(sel) {
+  document.getElementById('sidebar-list').innerHTML = sel.length ? ROLES.map(r => {
+    const us = sel.filter(u => roleOf(u) === r);
+    return us.length ? `<div class="side-role">${r}</div>` + us.map(u =>
+      `<a class="side-link" href="#unit-${u.id}" onclick="openUnit('${u.id}')"><span style="color:inherit;font-size:inherit">${u.id === warlord ? '★ ' : ''}${u.n}${counts[u.id] > 1 ? ' ×' + counts[u.id] : ''}</span><span>${u.pts * counts[u.id]}</span></a>`).join('') : '';
+  }).join('') : '<div class="side-empty">No units yet. Add some in Section 6.</div>';
+}
+
+/* ---- weapon chips + popups (one popup per weapon row) ---- */
+function weaponsOf(u) {
+  const out = [];
+  profsOf(u).forEach(p => { if (p.h.includes('Range')) p.r.forEach(r => out.push({ p, r })); });
+  return out;
+}
+function weaponChips(u) {
+  const ws = weaponsOf(u);
+  return ws.length ? `<div class="card-body"><div class="modal-section-label">Weapons (tap for stats)</div>${ws.map((w, i) =>
+    `<a href="#wp-${u.id}-${i}" class="kw-btn kw-weapon">${w.r[0]} <span class="kw-dot">ⓘ</span></a>`).join('')}</div>` : '';
+}
+function renderWeaponModals(sel) {
+  document.getElementById('weapon-modal-container').innerHTML = sel.map(u => weaponsOf(u).map((w, i) => {
+    const kwi = w.p.h.indexOf('Keywords');
+    const heads = w.p.h.filter((h, j) => j !== kwi);
+    const vals = w.r.slice(1).filter((v, j) => j !== kwi);
+    const kws = kwi >= 0 ? w.r[kwi + 1] : '';
+    return `<div id="wp-${u.id}-${i}" class="kw-modal"><a href="#close" class="modal-backdrop-link" aria-label="Close"></a>
+<div class="modal-card"><div class="modal-header"><div class="modal-title-group"><span class="modal-category">${u.n} · ${w.p.t.replace(' Weapons', ' weapon')}</span><span class="modal-title">${w.r[0]}</span></div><a href="#close" class="modal-close" aria-label="Close">✕</a></div>
+<div class="modal-body"><div class="stat-grid" style="grid-template-columns:repeat(${heads.length},1fr)">${heads.map((h, j) =>
+  `<div class="stat-cell"><div class="stat-label">${h}</div><div class="stat-val">${vals[j] ?? ''}</div></div>`).join('')}</div>
+${kws ? `<div class="modal-section-label" style="margin-top:12px">Keywords</div>${kwList(kws)}` : ''}</div>
+<div class="modal-footer"><a href="#close" class="modal-done-btn">Done</a></div></div></div>`;
+  }).join('')).join('');
+}
 const kid = n => { n = n.toLowerCase().trim(); if (n.startsWith('anti-')) return 'anti';
   return n.replace(/\s+(\d+\+?|x\+?|d\d(\+\d)?|\d+")$/,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''); };
 const kbn = n => KWMAP[kid(n)] ? kb(kid(n)) : `<span class="tag tag-role">${n}</span>`;
@@ -85,17 +138,20 @@ function render() {
   const total = sel.reduce((s,u) => s + u.pts * counts[u.id], 0);
   document.getElementById('top-pts-badge').textContent = `${detLabel()} • ${total} pts`;
   document.getElementById('builder-total').textContent = `${total} pts`;
-  document.getElementById('roster-strip').innerHTML = sel.map(u =>
-    `<a class="roster-chip" href="#unit-${u.id}"><strong>${u.n}${counts[u.id]>1?' ×'+counts[u.id]:''}</strong><span>${u.pts*counts[u.id]}</span></a>`).join('');
+  renderWarlord();
+  renderSidebar(sel);
+  renderWeaponModals(sel);
 
   document.getElementById('datasheets-container').innerHTML = sel.length ? sel.map(u => `
     <details class="unit-card" id="unit-${u.id}" data-id="${u.id}" ${open[u.id]?'open':''}>
     <summary class="unit-header"><span class="unit-title-wrap"><span class="fold-caret">▸</span><span class="unit-name">${u.n}</span></span>
-    <span class="unit-meta">${counts[u.id]>1?`<span class="tag tag-qty">×${counts[u.id]}</span>`:''}<span class="tag tag-role">${roleOf(u)}</span><span class="tag tag-pts">${u.pts*counts[u.id]} pts</span></span></summary>
+    <span class="unit-meta">${u.id===warlord?'<span class="tag tag-warlord">Warlord</span>':''}${counts[u.id]>1?`<span class="tag tag-qty">×${counts[u.id]}</span>`:''}<span class="tag tag-role">${roleOf(u)}</span><span class="tag tag-pts">${u.pts*counts[u.id]} pts</span></span></summary>
     <div class="card-body"><div class="modal-section-label">Models</div>${modelsOf(u)}</div>
     ${optsHtml(u)}
+    ${weaponChips(u)}
+    <details class="sub-details"><summary>Datasheet: stats, abilities &amp; keywords</summary>
     ${profsOf(u).map(profHtml).join('')}
-    <div class="kw-bar"><span class="kw-bar-label">Keywords:</span>${u.k.map(kbn).join('')}${grants(u).flatMap(g=>(g.k||[]).map(x=>kbn(x)+'<span class="tag tag-qty">'+g.det.short+'</span>')).join('')}</div>${grants(u).length?`<div class="card-body"><div class="modal-section-label">Detachment effects</div>${grants(u).map(g=>`<div class="ability-item"><span class="ability-title">${g.det.short}:</span> ${L(g.n)}</div>`).join('')}</div>`:''}</details>`).join('')
+    <div class="kw-bar"><span class="kw-bar-label">Keywords:</span>${u.k.map(kbn).join('')}${grants(u).flatMap(g=>(g.k||[]).map(x=>kbn(x)+'<span class="tag tag-qty">'+g.det.short+'</span>')).join('')}</div>${grants(u).length?`<div class="card-body"><div class="modal-section-label">Detachment effects</div>${grants(u).map(g=>`<div class="ability-item"><span class="ability-title">${g.det.short}:</span> ${L(g.n)}</div>`).join('')}</div>`:''}</details></details>`).join('')
     : '<div class="rule-card"><div class="rule-text">No units selected. Add some in Section 6.</div></div>';
   document.querySelectorAll('details.unit-card').forEach(d =>
     d.addEventListener('toggle', () => { open[d.dataset.id] = d.open; }));
@@ -147,6 +203,7 @@ const roleOf = u => { const g = grants(u).find(g => g.role); return g ? g.role :
 
 function renderDet() {
   const used = usedDP(), sel = SEL();
+  document.getElementById('top-det-label').textContent = detLabel() + ' · ' + used + '/' + MAXDP + ' DP';
   document.getElementById('detachment-picker').innerHTML = `<div class="rule-sub" style="grid-column:1/-1;margin:0">Detachment Points: <strong>${used}/${MAXDP}</strong> used. Tap to add or remove; each detachment can be taken once.</div>` + DET.map(x => {
     const on = selIds.includes(x.id), blocked = !on && used + x.dp > MAXDP;
     return `<button type="button" class="det-btn${on?' active':''}" ${blocked?'disabled style="opacity:.4;cursor:not-allowed"':''} onclick="toggleDet('${x.id}')"><strong>${x.name}</strong><span>${x.dp} Detachment Point${x.dp>1?'s':''}${on?' · selected':''}</span></button>`;
