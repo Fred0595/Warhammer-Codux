@@ -14,24 +14,46 @@ let hyper = 'swarming';
 /* ---- loadouts (uses OPTS from data/options.js) ---- */
 const loadout = {};
 const lo = u => loadout[u.id] || (loadout[u.id] = {pick:OPTS[u.id].def, sp:{}});
-const spTotal = u => Object.values(lo(u).sp).reduce((a,b)=>a+b,0);
+const spTotal = u => Object.values(lo(u).sp || {}).reduce((a,b)=>a+b,0);
+const optPts = u => {
+  const o = OPTS[u.id];
+  return (o && o.pts) ? (o.pts[lo(u).pick] || 0) : 0;
+};
 function modelsOf(u) {
   const o = OPTS[u.id]; if (!o) return u.m;
-  const l = lo(u), w = o.picks[l.pick][0], sp = Object.keys(l.sp).filter(k=>l.sp[k]>0).map(k=>`${l.sp[k]}x Termagant w/ ${k}`);
+  const l = lo(u), w = o.picks[l.pick][0];
+  if (!o.specials) {
+    return o.replaceWeapon ? u.m.replace(o.replaceWeapon, w) : `${u.m} (${w})`;
+  }
+  const sp = Object.keys(l.sp || {}).filter(k=>l.sp[k]>0).map(k=>`${l.sp[k]}x Termagant w/ ${k}`);
   return `${o.size - spTotal(u)}x Termagants: Chitinous claws and teeth, ${w}` + (sp.length ? '; ' + sp.join(', ')  : '');
 }
 function profsOf(u) {
   const o = OPTS[u.id]; if (!o) return u.prof;
-  const l = lo(u), n = o.size - spTotal(u), r = o.picks[l.pick].slice();
-  const rows = [[`${r[0]} (x${n})`, ...r.slice(1)]].concat(Object.keys(l.sp).filter(k=>l.sp[k]>0).map(k=>[`${o.specials[k][0]} (x${l.sp[k]})`, ...o.specials[k].slice(1)]));
+  const l = lo(u), r = o.picks[l.pick].slice();
+  if (!o.specials) {
+    return u.prof.map(p => p.t === 'Ranged Weapons'
+      ? { ...p, r: p.r.map(row => row[0] === o.replaceWeapon ? r : row) }
+      : p);
+  }
+  const n = o.size - spTotal(u);
+  const rows = [[`${r[0]} (x${n})`, ...r.slice(1)]].concat(Object.keys(l.sp || {}).filter(k=>l.sp[k]>0).map(k=>[`${o.specials[k][0]} (x${l.sp[k]})`, ...o.specials[k].slice(1)]));
   return u.prof.map(p => p.t === 'Ranged Weapons' ? {...p, r: rows} : p.t === 'Melee Weapons' ? {...p, r: [[`Chitinous claws and teeth (x${o.size})`, ...p.r[0].slice(1)]]} : p);
 }
 function optsHtml(u) {
   const o = OPTS[u.id]; if (!o) return ''; const l = lo(u);
-  return `<div class="card-body"><div class="modal-section-label">${o.pickLabel}</div><div class="det-grid">${Object.keys(o.picks).map(k =>
-    `<button type="button" class="det-btn${l.pick===k?' active':''}" onclick="setPick('${u.id}','${k}')"><strong>${o.picks[k][0]}</strong><span>${o.picks[k][1]} · A${o.picks[k][2]} · S${o.picks[k][4]}</span></button>`).join('')}</div>
-    <div class="modal-section-label">Special weapons (0–2 each)</div>${Object.keys(o.specials).map(k => { const c = l.sp[k] || 0; return `<div class="selector-row"><div class="selector-left"><div class="selector-info"><span class="selector-name">Termagant w/ ${k}</span></div></div><div class="selector-right"><span class="stepper"><button type="button" class="step-btn" onclick="setSpecial('${u.id}','${k}',${c-1})" aria-label="Remove one">−</button><span class="step-count">${c}</span><button type="button" class="step-btn" onclick="setSpecial('${u.id}','${k}',${c+1})" aria-label="Add one">+</button></span></div></div>`; }).join('')}</div>`;
+  const picksHtml = `<div class="modal-section-label">${o.pickLabel}</div><div class="det-grid">${Object.keys(o.picks).map(k => {
+    const pCost = (o.pts && o.pts[k]) ? ` (+${o.pts[k]} pts)` : '';
+    return `<button type="button" class="det-btn${l.pick===k?' active':''}" onclick="setPick('${u.id}','${k}')"><strong>${o.picks[k][0]}${pCost}</strong><span>${o.picks[k][1]} · A${o.picks[k][2]} · S${o.picks[k][4]}</span></button>`;
+  }).join('')}</div>`;
+  const specialsHtml = o.specials
+    ? `<div class="modal-section-label">Special weapons (0–2 each)</div>${Object.keys(o.specials).map(k => { const c = (l.sp || {})[k] || 0; return `<div class="selector-row"><div class="selector-left"><div class="selector-info"><span class="selector-name">Termagant w/ ${k}</span></div></div><div class="selector-right"><span class="stepper"><button type="button" class="step-btn" onclick="setSpecial('${u.id}','${k}',${c-1})" aria-label="Remove one">−</button><span class="step-count">${c}</span><button type="button" class="step-btn" onclick="setSpecial('${u.id}','${k}',${c+1})" aria-label="Add one">+</button></span></div></div>`; }).join('')}`
+    : '';
+  return `<div class="card-body">${picksHtml}${specialsHtml}</div>`;
 }
+function setPick(id, k) { lo({id}).pick = k; render(); }
+function setSpecial(id, k, n) { const l = lo({id}); l.sp = l.sp || {}; n = Math.max(0, Math.min(2, n)); if (n > 0 && spTotal({id}) - (l.sp[k]||0) + n > OPTS[id].size) return; l.sp[k] = n; render(); }
+
 function setPick(id, k) { lo({id}).pick = k; render(); }
 function setSpecial(id, k, n) { const l = lo({id}); n = Math.max(0, Math.min(2, n)); if (n > 0 && spTotal({id}) - (l.sp[k]||0) + n > OPTS[id].size) return; l.sp[k] = n; render(); }
 
@@ -99,7 +121,8 @@ function enhEligible(u, e) {           // could this unit bear this enhancement?
 }
 const enhOf = uid => ENH.find(e => e.id === enh[uid]);
 const enhPts = uid => (enhOf(uid) || { pts: 0 }).pts;
-const unitTotal = u => u.pts * counts[u.id] + enhPts(u.id);
+
+const unitTotal = u => (u.pts + optPts(u)) * counts[u.id] + enhPts(u.id);
 function fixEnh() {                    // drop enhancements that are no longer legal
   const used = new Set();
   Object.keys(enh).forEach(uid => {
@@ -235,7 +258,7 @@ function render() {
       return `<div class="selector-row${c>0?' selected':''}"><div class="selector-left">
       <input type="checkbox" class="selector-checkbox" ${c>0?'checked':''} onchange="setCount('${u.id}', this.checked?1:0)" aria-label="Include ${u.n}">
       <div class="selector-info"><span class="selector-name" onclick="setCount('${u.id}', ${c>0?0:1})">${u.n}</span><span class="selector-sub">${u.m}</span></div></div>
-      <div class="selector-right"><span class="selector-pts">${u.pts*c} pts</span>
+      <div class="selector-right"><span class="selector-pts">${(u.pts + optPts(u)) * c} pts</span>
       <span class="stepper"><button type="button" class="step-btn" onclick="setCount('${u.id}', ${c-1})" aria-label="Remove one">−</button><span class="step-count">${c}</span><button type="button" class="step-btn" onclick="setCount('${u.id}', ${c+1})" aria-label="Add one">+</button></span></div></div>`;
     }).join('')}</details>`;
   }).join('');
