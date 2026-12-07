@@ -54,9 +54,6 @@ function optsHtml(u) {
 function setPick(id, k) { lo({id}).pick = k; render(); }
 function setSpecial(id, k, n) { const l = lo({id}); l.sp = l.sp || {}; n = Math.max(0, Math.min(2, n)); if (n > 0 && spTotal({id}) - (l.sp[k]||0) + n > OPTS[id].size) return; l.sp[k] = n; render(); }
 
-function setPick(id, k) { lo({id}).pick = k; render(); }
-function setSpecial(id, k, n) { const l = lo({id}); n = Math.max(0, Math.min(2, n)); if (n > 0 && spTotal({id}) - (l.sp[k]||0) + n > OPTS[id].size) return; l.sp[k] = n; render(); }
-
 const ROLES = ['Characters','Battleline','Infantry','Monsters'];
 const counts = {}; UNITS.forEach(u => counts[u.id] = 0);
 const open = {};
