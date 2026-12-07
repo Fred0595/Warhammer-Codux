@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tyranids — 11th Edition Interactive Field Manual (v4)</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="close" style="position:fixed;top:0;left:0;"></div>
+
+<nav class="top-nav">
+  <div class="header-row">
+    <div class="header-title">Tyranids — 11th Ed. Field Manual</div>
+    <div id="top-pts-badge" class="header-badge">Invasion Fleet • 750 pts</div>
+  </div>
+  <div class="nav-pills">
+    <a href="#datasheets" class="nav-pill">1. Datasheets</a>
+    <a href="#army-rules" class="nav-pill">2. Detachment</a>
+    <a href="#stratagems" class="nav-pill">3. Stratagems</a>
+    <a href="#keywords" class="nav-pill">4. All Keywords</a>
+    <a href="#tips" class="nav-pill">5. Army Tips</a>
+    <a href="#unit-selector" class="nav-pill">6. Add Units</a>
+  </div>
+</nav>
+
+<div class="container">
+
+  <div class="hint-banner">
+    <span>💡</span>
+    <span><strong>Tap any unit header</strong> to fold/expand its datasheet, <strong>tap any keyword badge</strong> for rules &amp; examples, or use <strong>Section 6</strong> at the bottom to add/remove units.</span>
+  </div>
+
+  <!-- Dynamic Quick Roster Overview -->
+  <div id="roster-strip" class="roster-strip"></div>
+
+  <!-- SECTION 1: DATASHEETS -->
+  <h2 id="datasheets" class="section-heading">
+    <span>1. Army Datasheets</span>
+    <span class="heading-actions">
+      <button type="button" class="mini-btn" onclick="toggleAllSheets(true)">Expand All</button>
+      <button type="button" class="mini-btn" onclick="toggleAllSheets(false)">Collapse All</button>
+    </span>
+  </h2>
+
+  <div id="datasheets-container"></div>
+
+  <!-- SECTION 2: ARMY & DETACHMENT RULES -->
+  <h2 id="army-rules" class="section-heading">2. Detachment &amp; Army Rules</h2>
+  <div id="detachment-picker" class="det-grid"></div>
+  <div id="detachment-rules"></div>
+
+  <div class="rule-card">
+    <div class="rule-header">
+      <div class="rule-title">Synapse &amp; Shadow in the Warp (Army Rules)</div>
+    </div>
+    <div class="rule-text">
+      Tap either rule for full 11th Edition mechanics and examples:
+      <div style="margin-top:6px;">
+        <a href="#kw-synapse" class="kw-btn kw-army">SYNAPSE (6" AURA) <span class="kw-dot">ⓘ</span></a>
+        <a href="#kw-shadow-in-the-warp" class="kw-btn kw-army">SHADOW IN THE WARP (1×/GAME) <span class="kw-dot">ⓘ</span></a>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 3: STRATAGEMS -->
+  <h2 id="stratagems" class="section-heading">3. Stratagems</h2>
+  <div id="detachment-strats"></div>
+  <div class="rule-sub">Other stratagems</div>
+
+  <details class="rule-card" open>
+    <summary>Rapid Regeneration <span class="cp-badge">1 CP</span></summary>
+    <div class="rule-sub">Opponent's Shooting or Fight phase — just after an enemy unit selects targets</div>
+    <div class="rule-text">Target 1 Tyranids unit. Until the end of the phase, models in that unit have <a href="#kw-feel-no-pain" class="kw-btn">FEEL NO PAIN 6+ <span class="kw-dot">ⓘ</span></a> (or <strong>Feel No Pain 5+</strong> instead if within Synapse Range). <em>(11th Ed. note: Stratagems cannot stack multiple defensive buffs onto the same unit in the same phase.)</em></div>
+  </details>
+
+  <details class="rule-card" open>
+    <summary>Adrenal Surge <span class="cp-badge">2 CP</span></summary>
+    <div class="rule-sub">Fight phase</div>
+    <div class="rule-text">Target up to 2 Tyranids units within Synapse Range (or 1 unit outside Synapse) eligible to fight. Until the end of the phase, unmodified Hit rolls of <strong>5+</strong> score a Critical Hit (triggers <a href="#kw-sustained-hits" class="kw-btn kw-weapon">SUSTAINED HITS 1 <span class="kw-dot">ⓘ</span></a> on 5s and 6s).</div>
+  </details>
+
+  <details class="rule-card" open>
+    <summary>Death Frenzy <span class="cp-badge">1 CP</span></summary>
+    <div class="rule-sub">Fight phase — just after an enemy unit selects targets</div>
+    <div class="rule-text">Target 1 Tyranids unit. Until the end of the phase, each time a model in your unit is destroyed before it has fought this phase, roll 1D6: on a <strong>4+</strong>, it fights back before being removed.</div>
+  </details>
+
+  <details class="rule-card">
+    <summary>Endless Swarm / Overrun / Predatory Imperative <span class="cp-badge">1 CP Each</span></summary>
+    <div class="rule-sub">Invasion Fleet Utility Stratagems</div>
+    <div class="rule-text">
+      • <strong>Endless Swarm (1 CP – Your Command phase):</strong> Return up to <strong>D3+3</strong> destroyed models to up to 2 <em>Endless Multitude</em> units in Synapse (or 1 outside).<br>
+      • <strong>Overrun (1 CP – Fight phase, before Consolidate):</strong> Consolidate up to <strong>6"</strong> instead of 3" if ending in Engagement Range, or make a <strong>6"</strong> Normal move if in Synapse and unengaged.<br>
+      • <strong>Predatory Imperative (1 CP – Your Command phase):</strong> Grant a second Hyper-adaptation to up to 2 units in Synapse (or 1 outside) until your next Command phase.
+    </div>
+  </details>
+
+  <details class="rule-card">
+    <summary>Core: Fire Overwatch / Heroic Intervention / Counter-Offensive <span class="cp-badge">1–2 CP</span></summary>
+    <div class="rule-sub">Opponent's turn reactions (11th Edition updated)</div>
+    <div class="rule-text">
+      • <strong>Fire Overwatch (1 CP):</strong> Shoot an enemy moving/charging within 24". Hits only on 6s, except <a href="#kw-torrent" class="kw-btn kw-weapon">TORRENT <span class="kw-dot">ⓘ</span></a> weapons still <strong>auto-hit</strong>.<br>
+      • <strong>Heroic Intervention (1 CP / 2 CP):</strong> In 11th Edition, counter-charge an enemy that finished a charge within <strong>6"</strong> for <strong>1 CP</strong>—or pay <strong>+1 CP (2 CP total)</strong> to Heroically Intervene into <em>any</em> enemy unit within 6" even if it didn't charge!<br>
+      • <strong>Counter-Offensive (2 CP):</strong> Immediately after an enemy unit fights, pick one of your eligible units to interrupt and fight next.
+    </div>
+  </details>
+
+  <!-- SECTION 4: ALL KEYWORDS QUICK LAUNCHER -->
+  <h2 id="keywords" class="section-heading">4. Tap Any Keyword for Rules &amp; Examples</h2>
+  <div class="kw-directory">
+    <a href="#kw-sustained-hits" class="kw-btn kw-weapon">SUSTAINED HITS 1 <span class="kw-dot">ⓘ</span></a>
+    <a href="#kw-lethal-hits" class="kw-btn kw-weapon">LETHAL HITS <span class="kw-dot">ⓘ</span></a>
+    <a href="#kw-blast" class="kw-btn kw-weapon">BLAST <span class="kw-dot">ⓘ</span></a>
+    <a href="#kw-torrent" class="kw-btn kw-weapon">TORRENT <span class="kw-dot">ⓘ</span></a>
+    <a href="#kw-ignores-cover" class="kw-btn kw-weapon">IGNORES COVER <span class="kw-dot">ⓘ</span></a>
+    <a href="#kw-precision" class="kw-btn kw-weapon">PRECISION <span class="kw-dot">ⓘ</span></a>
+    <a href="#kw-devastating-wounds" class="kw-btn kw-weapon">DEVASTATING WOUNDS <span class="kw-dot">ⓘ</span></a>
+    <a href="#kw-anti" class="kw-btn kw-weapon">ANTI-X Y+ <span class="kw-dot">ⓘ</span></a>
+    <a href="#kw-extra-attacks" class="kw-btn kw-weapon">EXTRA ATTACKS <span class="kw-dot">ⓘ</span></a>
+    <a href="#kw-heavy" class="kw-btn kw-weapon">HEAVY <span class="kw-dot">ⓘ</span></a>
+    <a href="#kw-assault" class="kw-btn kw-weapon">ASSAULT <span class="kw-dot">ⓘ</span></a>
+    <a href="#kw-melta" class="kw-btn kw-weapon">MELTA X <span class="kw-dot">ⓘ</span></a>
+    <a href="#kw-psychic" class="kw-btn kw-weapon">PSYCHIC <span class="kw-dot">ⓘ</span></a>
+    <a href="#kw-twin-linked" class="kw-btn kw-weapon">TWIN-LINKED <span class="kw-dot">ⓘ</span></a>
+    <a href="#kw-indirect-fire" class="kw-btn kw-weapon">INDIRECT FIRE <span class="kw-dot">ⓘ</span></a>
+    <a href="#kw-harpooned" class="kw-btn kw-weapon">HARPOONED <span class="kw-dot">ⓘ</span></a>
+    <a href="#kw-fights-first" class="kw-btn">FIGHTS FIRST <span class="kw-dot">ⓘ</span></a>
+    <a href="#kw-lone-operative" class="kw-btn">LONE OPERATIVE <span class="kw-dot">ⓘ</span></a>
+    <a href="#kw-infiltrators" class="kw-btn">INFILTRATORS <span class="kw-dot">ⓘ</span></a>
+    <a href="#kw-scouts" class="kw-btn">SCOUTS 8" <span class="kw-dot">ⓘ</span></a>
+    <a href="#kw-deep-strike" class="kw-btn">DEEP STRIKE <span class="kw-dot">ⓘ</span></a>
+    <a href="#kw-stealth" class="kw-btn">STEALTH <span class="kw-dot">ⓘ</span></a>
+    <a href="#kw-feel-no-pain" class="kw-btn">FEEL NO PAIN X+ <span class="kw-dot">ⓘ</span></a>
+    <a href="#kw-deadly-demise" class="kw-btn">DEADLY DEMISE X <span class="kw-dot">ⓘ</span></a>
+    <a href="#kw-fly" class="kw-btn">FLY <span class="kw-dot">ⓘ</span></a>
+    <a href="#kw-hover" class="kw-btn">HOVER <span class="kw-dot">ⓘ</span></a>
+    <a href="#kw-leader" class="kw-btn">LEADER <span class="kw-dot">ⓘ</span></a>
+    <a href="#kw-battleline" class="kw-btn">BATTLELINE <span class="kw-dot">ⓘ</span></a>
+    <a href="#kw-endless-multitude" class="kw-btn">ENDLESS MULTITUDE <span class="kw-dot">ⓘ</span></a>
+    <a href="#kw-smoke" class="kw-btn">SMOKE <span class="kw-dot">ⓘ</span></a>
+    <a href="#kw-character" class="kw-btn">CHARACTER <span class="kw-dot">ⓘ</span></a>
+    <a href="#kw-epic-hero" class="kw-btn">EPIC HERO <span class="kw-dot">ⓘ</span></a>
+    <a href="#kw-monster" class="kw-btn">MONSTER <span class="kw-dot">ⓘ</span></a>
+    <a href="#kw-infantry" class="kw-btn">INFANTRY <span class="kw-dot">ⓘ</span></a>
+    <a href="#kw-swarm" class="kw-btn">SWARM <span class="kw-dot">ⓘ</span></a>
+    <a href="#kw-beast" class="kw-btn">BEAST <span class="kw-dot">ⓘ</span></a>
+    <a href="#kw-dedicated-transport" class="kw-btn">DEDICATED TRANSPORT <span class="kw-dot">ⓘ</span></a>
+  </div>
+
+  <!-- SECTION 5: TIPS -->
+  <h2 id="tips" class="section-heading">5. Army Tips</h2>
+  <div class="tip-card"><div class="tip-title">Keep Synapse alive</div>Screen your Warriors and Tyrant behind Gaunts. Outside Synapse, many stratagems get weaker or cost more.</div>
+  <div class="tip-card"><div class="tip-title">Match the Hyper-adaptation to the target</div>Swarming Instincts for Infantry, Hyper-Aggression for Monsters and Vehicles, Hive Predators for Characters. Check before every activation.</div>
+  <div class="tip-card"><div class="tip-title">Spend Gaunts as a resource</div>Endless Multitude units can be rebuilt with Endless Swarm. Use them as screens and objective holders, then bring them back.</div>
+
+  <!-- SECTION 6: UNIT SELECTOR -->
+  <h2 id="unit-selector" class="section-heading">6. Add / Remove Units</h2>
+  <div class="builder-summary-bar">
+    <span class="builder-total-label">Roster total</span>
+    <span id="builder-total" class="builder-total-pts">0 pts</span>
+  </div>
+  <div id="selector-container"></div>
+</div>
+
+<div id="modal-container"></div>
+
+<!-- Data first, app last (order matters) -->
+<script src="data/keywords.js"></script>
+<script src="data/units.js"></script>
+<script src="data/options.js"></script>
+<script src="data/detachments.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
