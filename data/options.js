@@ -19,12 +19,13 @@ const OPTS = {
 
   tyrannofex: {
     size: 1,
-    pickLabel: 'Weapon (choose 1)',
+    pickLabel: 'Primary Weapon (choose 1)',
     def: 'fleshborer_hive',
+    replaceWeapon: 'Fleshborer hive',
     picks: {
       fleshborer_hive: ['Fleshborer hive', '24"', '20', '3+', '5', '0', '1', 'Heavy, Sustained Hits 1, Twin-linked'],
-      rupture_cannon: ['Rupture cannon (+20 pts)', '48"', '2', '3+', '18', '-4', 'D6+6', 'Heavy'],
-      acid_spray: ['Acid spray (+10 pts)', '18"', 'D6+6', 'N/A', '6', '-2', '2', 'Torrent']
+      rupture_cannon: ['Rupture cannon', '48"', '2', '3+', '18', '-4', 'D6+6', 'Heavy'],
+      acid_spray: ['Acid spray', '18"', 'D6+6', 'N/A', '6', '-2', '2', 'Torrent']
     },
     pts: {
       fleshborer_hive: 0,
